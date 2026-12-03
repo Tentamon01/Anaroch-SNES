@@ -1,7 +1,7 @@
 """The remake's places from their pre-rendered pictures: for each, 4bpp tiles in six palettes (world palettes 2-7),
 the tile map, the walk-behind blocks, the glow of its lamps, its collision grid, gates and the spots its people stand on.
 needs: node tools/make_area_unlit.mjs, then node tools/render_world.mjs
-writes: out/game/world_pages.bin (the data ROM, a megabyte a page) and src/world.inc"""
+writes: out/game/world_rom.bin (the second half of the cartridge) and src/world.inc"""
 import os, json, math, random, array
 from PIL import Image
 from places import PLACES
@@ -16,20 +16,22 @@ words = lambda v: b''.join((x & 0xFFFF).to_bytes(2, 'little') for x in v)
 long3 = lambda a: a.to_bytes(3, 'little')
 
 
-class Page:
-    """a megabyte of the data ROM, seen at $D00000 when $4831 selects it; nothing crosses a 64 KB bank unless asked"""
+class Data:
+    """the places' data: the second half of the 4 MB cartridge, LoROM banks seen at $C0:8000 on; nothing crosses a bank
+    unless it is a long table that starts one"""
     def __init__(self): self.data = bytearray()
+    def at(self, off): return ((0xC0 + off // 0x8000) << 16) | (0x8000 + off % 0x8000)
     def add(self, b):
-        assert len(b) <= 0x10000, len(b)
-        if (len(self.data) & 0xFFFF) + len(b) > 0x10000: self.data += bytes(0x10000 - (len(self.data) & 0xFFFF))
-        at = 0xD00000 + len(self.data); self.data += b
-        assert len(self.data) <= 0x100000, 'the page is full'
-        return at
+        assert len(b) <= 0x8000, len(b)
+        if len(self.data) % 0x8000 + len(b) > 0x8000: self.align()
+        off = len(self.data); self.data += b
+        return self.at(off)
+    def align(self):
+        if len(self.data) % 0x8000: self.data += bytes(0x8000 - len(self.data) % 0x8000)
     def banks(self, b):
         """a long table from the start of a bank on -> that bank's number"""
-        if len(self.data) & 0xFFFF: self.data += bytes(0x10000 - (len(self.data) & 0xFFFF))
-        bank = 0xD0 + (len(self.data) >> 16); self.data += b
-        assert len(self.data) <= 0x100000, 'the page is full'
+        self.align()
+        bank = 0xC0 + len(self.data) // 0x8000; self.data += b
         return bank
 
 
@@ -121,10 +123,10 @@ def build(place, page):
     assert len(gfx) <= 8192, f'{len(gfx)} tiles'
     while len(pals) < NPAL: pals.append([(0, 0, 0)] * 15)
 
-    # tiles: 2048 a bank, so a tile's address is simply bank TILE_BANK + id / 2048, (id % 2048) * 32
+    # tiles: 1024 a bank, so a tile's address is simply bank TILE_BANK + id / 1024, $8000 + (id % 1024) * 32
     tile_bank = page.banks(b''.join(gfx))
     # the map: whole rows in each bank; a table gives every row's address
-    rows_per_bank = 0x10000 // (W * 2)
+    rows_per_bank = 0x8000 // (W * 2)
     rowptr = []
     for r0 in range(0, H, rows_per_bank):
         chunk = bytearray()
@@ -210,7 +212,7 @@ def build(place, page):
         if raw not in oids: oids[raw] = len(ogfx); ogfx.append(raw)
         at = (by * BW + bx) * 2
         omap[at:at + 2] = (oids[raw] | bits).to_bytes(2, 'little'); odep[at:at + 2] = (d & 0xFFFF).to_bytes(2, 'little')
-    occ_bank = page.banks(b''.join(ogfx))     # 512 to a bank
+    occ_bank = page.banks(b''.join(ogfx))     # 256 to a bank
     occ_map = page.add(bytes(omap)); occ_dep = page.add(bytes(odep))
 
     # ---------------------------------------------------------------- the braziers' glow: a dithered 3-level layer (BG3)
@@ -251,7 +253,7 @@ def build(place, page):
                 if v & 1: o[y * 2] |= bit
                 if v & 2: o[y * 2 + 1] |= bit
         return bytes(o)
-    rows_g = 0x10000 // W
+    rows_g = 0x8000 // W
     gptr = []
     for r0 in range(0, H, rows_g):
         at = page.add(bytes(gmap[r0 * W:min(H, r0 + rows_g) * W]))
@@ -301,19 +303,21 @@ def build(place, page):
                 nSpawns=len(place['spawns']), nGates=len(place['gates']), nPeople=len(place['people']), startX=sx, startY=sz)
     at = page.add(words([head[n] for n in HEAD]) + b''.join(recs) + bytes(3))
     print(f"{place['id']}: {W} x {H} tiles, {len(gfx)} different ({len(gfx) * 32 // 1024} KB), walk-behind {len(blocks)} "
-          f'({len(ogfx)} different), glow {len(keep)}, page {place["page"]} now {len(page.data) // 1024} KB')
+          f'({len(ogfx)} different), glow {len(keep)}, the data now {len(page.data) // 1024} KB')
     return at
 
 
-pages = [Page() for _ in range(max(p['page'] for p in PLACES) + 1)]
+data = Data()
 at = []
 for place in PLACES:
     random.seed(3)
-    at.append(build(place, pages[place['page']]))
-open(os.path.join(OUT, 'world_pages.bin'), 'wb').write(b''.join(bytes(p.data) + bytes(0x100000 - len(p.data)) for p in pages))
+    at.append(build(place, data))
+assert len(data.data) <= 0x200000, f'the places need {len(data.data)} bytes, the cartridge has 2 MB for them'
+open(os.path.join(OUT, 'world_rom.bin'), 'wb').write(bytes(data.data))
+print(f'places: {len(data.data) // 1024} of 2048 KB')
 
 lines = ['; generated by tools/build_world.py - do not edit', '.bank 0', '.org $C800',
-         f'PLACE_COUNT = {len(PLACES)}', f'WORLD_PAGES = {len(pages)}', f'HEAD_WORDS = {len(HEAD)}']
+         f'PLACE_COUNT = {len(PLACES)}', f'HEAD_WORDS = {len(HEAD)}']
 lines += [f'PLACE_{p["id"].upper()} = {i}' for i, p in enumerate(PLACES)]
 lines += [f'W_{n} = ${off:04X}' for n, (off, _) in RAM.items()]
 ram = ['; generated by tools/build_world.py - do not edit', '.ram $1C00                   ; the place the hero is in, in the order of its record']
@@ -321,7 +325,6 @@ ram += [f'{n}: .res 2' for n in HEAD]
 open(os.path.join(ROOT, 'src', 'world_ram.inc'), 'w').write('\n'.join(ram) + '\n')
 lines.append('place_head: .word ' + w16([a & 0xFFFF for a in at]))
 lines.append('place_bank: .word ' + w16([a >> 16 for a in at]))
-lines.append('place_page: .word ' + w16([p['page'] for p in PLACES]))
 # movement: the pad's eight screen directions as world velocities of a given speed (1/16 px a frame)
 def speeds(s):
     vx, vy = [], []

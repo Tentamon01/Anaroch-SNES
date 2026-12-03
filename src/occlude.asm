@@ -220,17 +220,17 @@ AddBlock:
  clc
  adc ocnt
  tay
- lda oid                    ; 512 blocks to a bank of the data ROM
+ lda oid                    ; 256 blocks to a bank
  xba
  and #$00FF
- lsr
  clc
  adc occBank
  sta.w oq+2,y
  lda oid
- and #$01FF
+ and #$00FF
  xba
  lsr
+ ora #$8000
  sta.w oq,y
  lda.w ob_tile,x
  asl4

@@ -7,7 +7,7 @@ import { Snes } from './snes.mjs';
 import { boot } from './boot.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const s = new Snes(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sfc')), { program: 0x200000 });
+const s = new Snes(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sfc')));
 const sy = JSON.parse(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sym.json'), 'utf8'));
 const R = JSON.parse(fs.readFileSync(path.join(root, 'out', 'rules.json'), 'utf8'));
 const E = R.enums;

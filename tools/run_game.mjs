@@ -7,7 +7,7 @@ import { Snes } from './snes.mjs';
 import { boot } from './boot.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const s = new Snes(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sfc')), { program: 0x200000 });
+const s = new Snes(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sfc')));
 const sy = JSON.parse(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sym.json'), 'utf8'));
 const B = { B: 0x8000, Y: 0x4000, S: 0x1000, T: 0x2000, U: 0x0800, D: 0x0400, L: 0x0200, R: 0x0100, A: 0x0080, X: 0x0040 };
 const steps = (process.argv[2] || '60:0').split(/\s+/).map((t) => { const [n, p] = t.split(':'); return { n: +n, pad: [...(p || '0')].reduce((a, c) => a | (B[c] || 0), 0) }; });

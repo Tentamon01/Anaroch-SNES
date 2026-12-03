@@ -45,7 +45,8 @@ Start: pause; after death, rise again.
 The town and the other places and acts, gates between them, the mercenary, skills and stamina, gear and the bag,
 quests, waypoints, saves, the title, weather, and sound (the SPC700 needs its own driver and samples).
 
-## Dual-chip experiment (SuperFX 2 + SPC7110)
+## Dual-chip experiment (SuperFX 2 + SPC7110), set aside
+The game no longer uses either chip; these test ROMs are kept only as an experiment.
 No real cartridge ever carried both, so it runs on a custom board in a copy of ares: `ares_dual/` (a copy of
 `Anaroch_N64_SDK/ares/ares-v148` with one board, `ANAROCH-DUAL`, added to its `Database/Super Famicom Boards.bml`).
 ares loads each chip on its own from the board file, so nothing was rebuilt. (`../ares_dualchip` holds the v148
@@ -82,7 +83,8 @@ about 61 s, looping), and renders a preview to `out/audio/song_preview.wav` with
 plus 16 KB of echo. No sound effects yet, and the game itself does not play it yet.
 
 ## The remake
-`out/anaroch_game.sfc`: it opens with the studio's splash (A or Start skips it), then Stormreach Keep in the
+`out/anaroch_game.sfc` is a plain 4 MB LoROM cartridge with 32 KB of battery memory and no extra chips, so it
+runs in ordinary emulators. It opens with the studio's splash (A or Start skips it), then Stormreach Keep in the
 three-quarter view; out of its west gate lies the graveyard with eight monsters.
 
 - **Step 1 (approved 2026-11-27):** the streamed world, movement, walking behind walls, trees and graves, the braziers'
@@ -116,13 +118,13 @@ In the skill trees: A learn, Y put on the button, L the character window, R the 
     node tools/test_places.mjs                   # every place, gate and person, the shop, the portal, death
     node tools/test_saves.mjs                    # saving, loading, power off and on, damaged slots
     node tools/test_game.mjs 3000                # random play; every shown tile and the text layer checked
-    ares_dual/ares.exe --system "Super Famicom" --no-file-prompt out/anaroch_game.sfc
+    ares --system "Super Famicom" --no-file-prompt out/anaroch_game.sfc    # any Super Nintendo emulator
 
 - **Places:** `tools/places.py` lists them with their gates and people. Each is a package in the cartridge's data ROM
-  (one megabyte a page, read through the SPC7110); entering one copies its tables to work memory
+  (the second half of the cartridge, 2 MB, about three quarters used); entering one copies its tables to work memory
   (`src/game/area.asm`).
 - **Saved games** (`src/rules/save.asm`): what the N64 version keeps (level, experience, gold, stats, skills, belt,
-  worn pieces, bag) in three checksummed slots in the board's save memory at `$70:0000`. Loading puts the hero in
+  worn pieces, bag) in three checksummed slots in battery memory at `$70:0000`. Loading puts the hero in
   Stormreach. ares keeps it in `out/anaroch_game.ram`; a game is replaced only at a second press.
 - **Source:** `src/game.asm` and `src/game/*.asm`; the rules, the skills and their screens in `src/rules/` (ROM bank 42); the
   splash player in `src/splash.asm`. (The first version's `src/main.asm` is kept for its own build.)

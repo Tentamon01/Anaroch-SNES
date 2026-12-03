@@ -11,7 +11,7 @@ import { world } from './worldcheck.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const rom = fs.readFileSync(path.join(root, 'out', 'anaroch_game.sfc'));
-const s = new Snes(rom, { program: 0x200000 });
+const s = new Snes(rom);
 const sy = JSON.parse(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sym.json'), 'utf8'));
 const W = world(s, sy, rom);
 const SHOTS = process.argv.includes('--shots');

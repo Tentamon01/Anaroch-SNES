@@ -42,21 +42,21 @@ AddTile:
  sta sglow
 @out:
  ldx sq
- lda swork                  ; the tile's picture: 2048 to a bank of the data ROM
- and #$07FF
+ lda swork                  ; the tile's picture: 1024 to a bank
+ and #$03FF
  asl
  asl
  asl
  asl
  asl
+ ora #$8000
  sta.w SQ,x
  lda swork
  and #$1FFF
  xba
  lsr
  lsr
- lsr
- and #$0003
+ and #$0007
  clc
  adc tileBank
  ora #$2000

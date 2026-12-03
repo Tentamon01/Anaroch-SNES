@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------- the places (main.c enter_area, the gates, the portal)
-; A place's record lies in its megabyte of the data ROM (tools/build_world.py): a head of HEAD_WORDS words, copied to
+; A place's record lies in the second half of the cartridge (tools/build_world.py): a head of HEAD_WORDS words, copied to
 ; mapW.. , then what is copied to work RAM bank $7F: (source, address, bytes) seven bytes a part, three zeros at the end.
 TRAVEL_FADE = 16             ; frames to black, and back
 PORTAL_ARM = 60              ; a portal takes the hero a second after it opens
@@ -146,12 +146,6 @@ AreaLoad:
  lda placeId
  asl
  tax
- sep #$20
- .a8
- lda.w place_page,x
- sta $4831                  ; its megabyte of the data ROM at $D00000
- rep #$20
- .a16
  lda.w place_head,x
  sta aptr
  lda.w place_bank,x

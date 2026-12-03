@@ -38,26 +38,26 @@ street = lambda who, dx, dz, roam: (who, tn_start[0] + dx, tn_start[1] + dz, roa
 house_gate = lambda town_x, town_z: [((-1.0, 5.25, 1.0, 8.0), TOWN, (town_x, town_z), 0.0)]
 
 PLACES = [
-    dict(id='graveyard', name='THE GRAVEYARD', render='gymoon', flat=True, page=0, size=(72, 72), grid=grid_h(gy, 'gy_grid'),
+    dict(id='graveyard', name='THE GRAVEYARD', render='gymoon', flat=True, size=(72, 72), grid=grid_h(gy, 'gy_grid'),
          lights=[(x, z) for x, _, z in tuples(gy, 'gy_lights', 3)], spawns=tuples(gy, 'gy_spawns', 2), safe=0,
          start=tuple(nums(gy, 'gy_arrive')), people=[],
          # the east gate: the N64's rectangle lies wholly in the edge's blocked cells (its graveyard is left by the
          # Fields, not made yet), so it begins a little further in
          gates=[((34.4,) + tuple(nums(gy, 'gy_gate'))[1:], TOWN, tuple(nums(tn, 'tn_arrive')), HALF)]),        # east: the town's west gate
-    dict(id='town', name='STORMREACH KEEP', render='town', flat=True, page=1, size=(80, 68), grid=grid_h(tn, 'tn_grid'),
+    dict(id='town', name='STORMREACH KEEP', render='town', flat=True, size=(80, 68), grid=grid_h(tn, 'tn_grid'),
          lights=[(x, z) for x, _, z in tuples(tn, 'tn_lights', 3)], spawns=[], safe=1, start=tn_start,
          people=[street(ODA, -6.5, -2.5, 3.0), street(WILMA, 8.0, 2.0, 2.5), street(BRAM, -30.0, 1.5, 2.0)],
          gates=[(tuple(nums(tn, 'tn_gate')), GRAVEYARD, tuple(nums(gy, 'gy_arrive')), -HALF),     # west: the graveyard
                 ((-4.05, -9.50, -2.95, -8.60), TRADE, (0.0, 4.4), 3.14),
                 ((-3.05, 21.50, -1.95, 22.40), SCRIP, (0.0, 4.4), 3.14),
                 ((6.95, -9.50, 8.05, -8.60), INN, (0.0, 4.4), 3.14)]),
-    dict(id='trade', name="GIDEON'S TRADING HOUSE", render='sd_i_trade', flat=False, page=2, size=(16, 14),
+    dict(id='trade', name="GIDEON'S TRADING HOUSE", render='sd_i_trade', flat=False, size=(16, 14),
          grid=grid_file('sd_i_trade'), lights=[], spawns=[], safe=1, start=(0.0, 4.4),
          people=[(GIDEON, -0.5, -2.5, 1.4)], gates=house_gate(-3.5, -7.85)),
-    dict(id='scrip', name='THE SCRIPTORIUM', render='sd_i_scrip', flat=False, page=2, size=(16, 14),
+    dict(id='scrip', name='THE SCRIPTORIUM', render='sd_i_scrip', flat=False, size=(16, 14),
          grid=grid_file('sd_i_scrip'), lights=[], spawns=[], safe=1, start=(0.0, 4.4),
          people=[(ANSEL, -0.5, -1.5, 1.2)], gates=house_gate(-2.5, 23.15)),
-    dict(id='inn', name='THE STORM LANTERN', render='sd_i_inn', flat=False, page=2, size=(18, 14),
+    dict(id='inn', name='THE STORM LANTERN', render='sd_i_inn', flat=False, size=(18, 14),
          grid=grid_file('sd_i_inn'), lights=[], spawns=[], safe=1, start=(0.0, 4.4),
          people=[(MARTA, 5.5, -1.5, 1.0), (FINN, -3.5, 3.5, 1.6)], gates=house_gate(7.5, -7.85)),
 ]

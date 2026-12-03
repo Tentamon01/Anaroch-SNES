@@ -11,7 +11,14 @@ Written 2026-11-27. The graphics and the game code are rebuilt from the ground u
 | Speed | 60 FPS; characters are SNES sprites; the SuperFX draws only the big things |
 | Rules | The N64 version's, rebuilt in full |
 | Sound | The graveyard track's dark ambient style |
-| Target | The custom board in `ares_dual` (it will not run on a console or a stock emulator) |
+| Target | A plain 4 MB LoROM cartridge with battery memory, no extra chips (changed 2026-12-03, so that ordinary emulators run it) |
+
+## Change of 2026-12-03: no extra chips
+The two-chip board only ran in a modified emulator, and elsewhere the places came out black. The SuperFX was never
+used by the game and the SPC7110 only held the places' data, so both are gone: the places now fill the second half of
+a 4 MB cartridge. What is written below about the chips describes the first plan. Two consequences for step 3: the
+places have 2 MB (about 1.5 MB used), so Act I's other areas need to share their pictures much better before they fit;
+and bosses are drawn as ordinary sprites.
 
 ## What is proven
 

@@ -28,6 +28,7 @@ export class Snes {
     this.sfx = program ? new SuperFx(rom.subarray(0, program)) : null;
     this.spc = program ? new Spc7110(rom.subarray(0, program), rom.subarray(program)) : null;
     this.apu = [0xAA, 0xBB, 0, 0]; this.irqFlag = 0;
+    this.sram = new Uint8Array(0x8000);                 // a plain cartridge's battery memory, at $70:0000
     if (program) rom = rom.subarray(0, program);
     this.rom = rom; this.wram = new Uint8Array(0x20000); this.vram = new Uint8Array(0x10000); this.cgram = new Uint8Array(512);
     this.oam = new Uint8Array(544); this.reg = new Uint8Array(0x10000); this.pad = 0; this.frame = 0; this.nmiFlag = 0;
@@ -41,6 +42,7 @@ export class Snes {
   rd(addr) {
     addr &= 0xFFFFFF; const b = addr >> 16, a = addr & 0xFFFF;
     if (b === 0x7E || b === 0x7F) return this.wram[addr - 0x7E0000];
+    if (!this.sfx && b === 0x70 && a < 0x8000) return this.sram[a];
     if (this.sfx) {
       if (b >= 0xC0) return this.spc.mcu(addr);
       if (b === 0x50) return this.spc.read(0);
@@ -55,6 +57,7 @@ export class Snes {
     }
     if ((b & 0x7F) < 0x40) {
       if (a < 0x2000) return this.wram[a];
+      if (a >= 0x2140 && a <= 0x2143) return this.apu[a - 0x2140];
       if (a >= 0x8000) return this.romAt(b, a);
       if (a === 0x4210) { const v = this.nmiFlag ? 0x80 : 0; this.nmiFlag = 0; return v | 2; }
       if (a === 0x4212) return this.cyc > (this.budget || 51000) * 0.86 ? 0x80 : 0;     // (vertical blank: the frame's end)
@@ -69,6 +72,7 @@ export class Snes {
   wr(addr, v) {
     addr &= 0xFFFFFF; v &= 0xFF; const b = addr >> 16, a = addr & 0xFFFF;
     if (b === 0x7E || b === 0x7F) { this.wram[addr - 0x7E0000] = v; return; }
+    if (!this.sfx && b === 0x70 && a < 0x8000) { this.sram[a] = v; return; }
     if (this.sfx) {
       if (b === 0x70 || b === 0x71) { if (!this.sfx.ran) this.sfx.ram[addr - 0x700000] = v; return; }
       if ((b & 0x7F) < 0x40) {
@@ -79,6 +83,7 @@ export class Snes {
     }
     if ((b & 0x7F) >= 0x40 || a >= 0x8000) return;
     if (a < 0x2000) { this.wram[a] = v; return; }
+    if (a >= 0x2140 && a <= 0x2143) { this.apu[a - 0x2140] = v; return; }
     this.reg[a] = v;
     switch (a) {
       case 0x2180: { const w = ((this.reg[0x2181] | (this.reg[0x2182] << 8) | (this.reg[0x2183] << 16)) & 0x1FFFF); this.wram[w] = v; const n = (w + 1) & 0x1FFFF; this.reg[0x2181] = n & 255; this.reg[0x2182] = (n >> 8) & 255; this.reg[0x2183] = n >> 16; break; }   // the work memory port

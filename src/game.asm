@@ -124,7 +124,7 @@ spc_data: .incbin "../out/audio/spc_0.bin"
 .org $FFC0
 .byte "ANAROCH SNES         "
 .org $FFD5
-.byte $30, $15, $0B, $07, $01, $33, $00
+.byte $30, $02, $0C, $05, $01, $33, $00   ; LoROM, fast; ROM + battery RAM; 4 MB; 32 KB
 .org $FFE4
 .word Rti, Rti, Rti, Rti, Rti, Frame
 .org $FFF4

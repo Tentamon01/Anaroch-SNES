@@ -13,7 +13,7 @@ const sy = JSON.parse(fs.readFileSync(path.join(root, 'out', 'anaroch_game.sym.j
 const SHOTS = process.argv.includes('--shots');
 const ITEMS = 0x2000, SLOT = 0x2000, PARTS = 51 * 64;
 let s;
-const power = (sram) => { s = new Snes(rom, { program: 0x200000 }); if (sram) s.sfx.ram.set(sram); boot(s, sy); frames(4); };
+const power = (sram) => { s = new Snes(rom); if (sram) s.sram.set(sram); boot(s, sy); frames(4); };
 const w = (a) => s.wram[a] | (s.wram[a + 1] << 8);
 const pw = (a, v) => { s.wram[a] = v & 255; s.wram[a + 1] = (v >> 8) & 255; };
 const V = (n, i = 0) => w(sy[n] + i * 2);
@@ -63,7 +63,7 @@ call('StatsRecalc');
 const first = hero();
 press(A); check(text(26) === 'SAVED', `saved: ${text(26)}`); shot('saved');
 check(text(8) === `> SLOT 1 LEVEL 9 GOLD 1234`, `slot 1 reads: ${text(8)}`);
-const ram = s.sfx.ram;
+const ram = s.sram;
 const word = (a) => ram[a] | (ram[a + 1] << 8);
 const BYTES = 17 * 2 + 72 + PARTS;
 const sum = (slot) => { let q = 0xA5A5; for (let i = 0; i < BYTES; i += 2) q = (q * 31 + word(slot * SLOT + 6 + i)) & 0xFFFF; return q; };
@@ -92,7 +92,7 @@ check(V('ehp') === V('emaxhp') && V('stam') === V('maxStam'), 'whole and rested'
 console.log('saved and loaded');
 
 // ---------------------------------------------------------------- power off and on
-const kept = Uint8Array.from(s.sfx.ram);
+const kept = Uint8Array.from(s.sram);
 power(kept);
 check(V('mode') === 4 && V('bagPage') === 3 && text(4) === 'ANAROCH', `at power on: ${text(4)}`); shot('start');
 check(text(8) === '> SLOT 1 LEVEL 9 GOLD 1234' && text(11) === 'SLOT 2 LEVEL 99 GOLD 65535' && text(17) === 'NEW GAME', `its lines: ${[8, 11, 14, 17].map(text)}`);
@@ -102,16 +102,16 @@ check(V('mode') === 0 && V('placeId') === 1, 'slot 2 at power on'); same(third, 
 power(kept);
 for (let i = 0; i < 3; i++) press(DOWN); press(A); frames(20);
 check(V('mode') === 0 && V('level') === 1 && V('gold') === 0, `a new game: level ${V('level')}, gold ${V('gold')}`);
-check(Buffer.from(s.sfx.ram).equals(Buffer.from(kept)), 'a new game leaves the saved ones');
+check(Buffer.from(s.sram).equals(Buffer.from(kept)), 'a new game leaves the saved ones');
 // a save in the third slot only: the cursor starts on it
 press(START); press(DOWN); press(A); press(DOWN); press(DOWN); press(A);
-const only = Uint8Array.from(s.sfx.ram); only.fill(0, 0, 2 * SLOT);
+const only = Uint8Array.from(s.sram); only.fill(0, 0, 2 * SLOT);
 power(only); check(text(14) === '> SLOT 3 LEVEL 1 GOLD 0', `the cursor on the saved game: ${text(14)}`);
 // ---------------------------------------------------------------- damaged and empty memory
 const bad = Uint8Array.from(kept); bad[100] ^= 1;
 power(bad); check(text(8) === 'SLOT 1 EMPTY' && text(11).startsWith('> SLOT 2 LEVEL 99'), `one damaged: ${text(8)} / ${text(11)}`);
 bad[SLOT + 3000] ^= 0x80;
 power(bad); check(V('mode') === 0, 'all damaged: straight into a new game');
-power(new Uint8Array(0x20000).fill(0xFF)); check(V('mode') === 0, 'fresh battery memory');
+power(new Uint8Array(0x8000).fill(0xFF)); check(V('mode') === 0, 'fresh battery memory');
 console.log(fails ? `${fails} checks FAILED` : 'all save checks pass');
 process.exit(fails ? 1 : 0);
