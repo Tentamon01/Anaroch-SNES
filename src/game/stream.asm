@@ -49,7 +49,6 @@ AddTile:
  asl
  asl
  asl
- ora #$8000
  sta.w SQ,x
  lda swork
  and #$1FFF

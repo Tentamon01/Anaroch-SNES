@@ -242,6 +242,8 @@ saveView: .res 2             ; the pause menu and the saved games' screens
 saveCur:  .res 2
 saveArm:  .res 2
 startAsk: .res 2             ; show them on the first frame
+sramT:    .res 2             ; reaching the battery memory
+sramV:    .res 2
 .ram $0540
 oam:      .res 544
 .ram $0800

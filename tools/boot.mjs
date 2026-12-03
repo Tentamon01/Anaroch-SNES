@@ -17,7 +17,7 @@ export function travel(s, sy, place) {
 export function boot(s, sy, skip = true) {
   const w = (a) => s.wram[a] | (s.wram[a + 1] << 8);
   for (let n = 0; n < 900 && w(sy.frame) < 2; n++) {
-    s.pad = skip && w(sy.spk) > 14 && n % 2 ? 0x1000 : 0;
+    s.pad = skip && w(sy.frame) === 0 && w(sy.spk) > 14 && n % 2 ? 0x1000 : 0;
     s.runFrame(400000);
   }
   if (w(sy.frame) < 2) throw new Error('the game did not start');

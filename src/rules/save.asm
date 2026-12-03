@@ -1,9 +1,8 @@
 ; ---------------------------------------------------------------- saved games (save.c of the N64 version)
-; Three slots in the cartridge's battery memory (the board's save RAM, seen at $70:0000), $2000 bytes apart. Kept is
+; Three slots in the cartridge's battery memory (seen at $20:6000, $21:6000 .. on this ExHiROM cartridge), one to a bank. Kept is
 ; only what the player made: level, experience, gold, stats, skills, the belt, worn pieces and the bag; everything else
 ; is worked out again. Loading puts the hero in Stormreach.
 ; A slot: 'AG', the version, the checksum of the data, then the data in the order of save_parts.
-SRAM = $700000
 SAVE_SLOTS = 3
 SAVE_VERSION = 1
 SAVE_MAGIC = $4741           ; 'AG'
@@ -20,6 +19,81 @@ save_parts:
  .word heroFlags, 2, kills, 2, beltsel, 2, skActive, 2, casting, 2, skCur, 2
  .word skRank, 72, ITEMS & $FFFF, 51 * ITEM_BYTES
  .word 0, 0
+
+; ---- the battery memory: a word at offset X + k (a slot's offsets start $2000 apart: bank $20 + offset / $2000,
+; address $6000 + offset's low 13 bits). Banks $20-$23 show work memory below $2000 too, so variables are in reach.
+ .a16
+ .i16
+SG0: lda #0
+ bra SramGet
+SG2: lda #2
+ bra SramGet
+SG4: lda #4
+ bra SramGet
+SG6: lda #6
+ bra SramGet
+SG8: lda #8
+; -> A = the word; X, Y kept
+SramGet:
+ .a16
+ .i16
+ phx
+ phb
+ jsr SramAt
+ lda.w $6000,x
+ plb
+ plx
+ rts
+SP0: sta sramV
+ lda #0
+ bra SramPut
+SP2: sta sramV
+ lda #2
+ bra SramPut
+SP4: sta sramV
+ lda #4
+ bra SramPut
+SP6: sta sramV
+ lda #6
+SramPut:
+ .a16
+ .i16
+ phx
+ phb
+ jsr SramAt
+ lda sramV
+ sta.w $6000,x
+ plb
+ plx
+ rts
+; X + A -> the data bank set, X = the offset in it (the caller keeps the old bank on the stack)
+SramAt:
+ .a16
+ .i16
+ stx sramT
+ clc
+ adc sramT
+ pha
+ xba
+ lsr
+ lsr
+ lsr
+ lsr
+ lsr
+ and #$0003
+ ora #$0020
+ sep #$20
+ .a8
+ sta sramT
+ lda sramT
+ pha
+ plb
+ rep #$20
+ .a16
+ pla                        ; (the offset)
+ and #$1FFF
+ tax
+ rts
 
 SlotBase:                    ; A = a slot -> X = where it lies
  .a16
@@ -50,8 +124,10 @@ SlotSum:
  asl
  sec
  sbc q3
+ sta q3
+ jsr SG6
  clc
- adc.l SRAM+6,x
+ adc q3
  sta q3
  inx
  inx
@@ -66,14 +142,15 @@ SlotValid:
  .a16
  .i16
  jsr SlotBase
- lda.l SRAM,x
+ jsr SG0
  cmp #SAVE_MAGIC
  bne @no
- lda.l SRAM+2,x
+ jsr SG2
  cmp #SAVE_VERSION
  bne @no
  jsr SlotSum
- cmp.l SRAM+4,x
+ jsr SG4
+ cmp q3
  bne @no
  sec
  rts
@@ -104,7 +181,7 @@ SaveSlot:
  sta q0
  jsr SlotBase
  lda #0
- sta.l SRAM,x               ; (not a game until it is all there)
+ jsr SP0               ; (not a game until it is all there)
  stx q1                     ; the slot
  txy
  ldx #0                     ; the part
@@ -120,7 +197,7 @@ SaveSlot:
  lda.l $7E0000,x
  phx
  tyx
- sta.l SRAM+6,x
+ jsr SP6
  plx
  inx
  inx
@@ -137,11 +214,11 @@ SaveSlot:
 @done:
  ldx q1
  jsr SlotSum
- sta.l SRAM+4,x
+ jsr SP4
  lda #SAVE_VERSION
- sta.l SRAM+2,x
+ jsr SP2
  lda #SAVE_MAGIC
- sta.l SRAM,x
+ jsr SP0
  lda q0
  jmp SlotValid
 
@@ -166,7 +243,7 @@ LoadSlot:
 @w:
  phx
  tyx
- lda.l SRAM+6,x
+ jsr SG6
  plx
  sta.l $7E0000,x
  inx
@@ -322,13 +399,13 @@ SaveDraw:
  lda #str_level_s
  jsr Append
  plx
- lda.l SRAM+6,x             ; the level, the gold
+ jsr SG6             ; the level, the gold
  phx
  jsr AppendNum
  lda #str_gold_s
  jsr Append
  plx
- lda.l SRAM+8,x
+ jsr SG8
  jsr AppendNum
 @show:
  ldy #HUD_PRIO

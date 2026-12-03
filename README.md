@@ -83,7 +83,7 @@ about 61 s, looping), and renders a preview to `out/audio/song_preview.wav` with
 plus 16 KB of echo. No sound effects yet, and the game itself does not play it yet.
 
 ## The remake
-`out/anaroch_game.sfc` is a plain 4 MB LoROM cartridge with 32 KB of battery memory and no extra chips, so it
+`out/anaroch_game.sfc` is a plain 8 MB ExHiROM cartridge with 32 KB of battery memory and no extra chips, so it
 runs in ordinary emulators. It opens with the studio's splash (A or Start skips it), then Stormreach Keep in the
 three-quarter view; out of its west gate lies the graveyard with eight monsters.
 
@@ -121,10 +121,10 @@ In the skill trees: A learn, Y put on the button, L the character window, R the 
     ares --system "Super Famicom" --no-file-prompt out/anaroch_game.sfc    # any Super Nintendo emulator
 
 - **Places:** `tools/places.py` lists them with their gates and people. Each is a package in the cartridge's data ROM
-  (the second half of the cartridge, 2 MB, about three quarters used); entering one copies its tables to work memory
+  (32 KB chunks beside the game, 4 MB of room, 1.5 MB used); entering one copies its tables to work memory
   (`src/game/area.asm`).
 - **Saved games** (`src/rules/save.asm`): what the N64 version keeps (level, experience, gold, stats, skills, belt,
-  worn pieces, bag) in three checksummed slots in battery memory at `$70:0000`. Loading puts the hero in
+  worn pieces, bag) in three checksummed slots in battery memory at `$20:6000` on. Loading puts the hero in
   Stormreach. ares keeps it in `out/anaroch_game.ram`; a game is replaced only at a second press.
 - **Source:** `src/game.asm` and `src/game/*.asm`; the rules, the skills and their screens in `src/rules/` (ROM bank 42); the
   splash player in `src/splash.asm`. (The first version's `src/main.asm` is kept for its own build.)

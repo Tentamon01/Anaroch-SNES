@@ -28,6 +28,7 @@ export class Snes {
     this.sfx = program ? new SuperFx(rom.subarray(0, program)) : null;
     this.spc = program ? new Spc7110(rom.subarray(0, program), rom.subarray(program)) : null;
     this.apu = [0xAA, 0xBB, 0, 0]; this.irqFlag = 0;
+    this.exhi = !program && rom.length > 0x400000;
     this.sram = new Uint8Array(0x8000);                 // a plain cartridge's battery memory, at $70:0000
     if (program) rom = rom.subarray(0, program);
     this.rom = rom; this.wram = new Uint8Array(0x20000); this.vram = new Uint8Array(0x10000); this.cgram = new Uint8Array(512);
@@ -38,11 +39,15 @@ export class Snes {
     this.trace = null; this.breaks = new Map(); this.m7 = {}; this.m7latch = 0;
   }
   // ---- bus
-  romAt(b, a) { return this.rom[(((b & 0x7F) * 0x8000) + (a & 0x7FFF)) % this.rom.length]; }
+  romAt(b, a) {
+    if (this.exhi) return this.rom[(b >= 0x80 ? 0 : 0x400000) + ((b & 0x3F) << 16) + a];     // ExHiROM
+    return this.rom[(((b & 0x7F) * 0x8000) + (a & 0x7FFF)) % this.rom.length];
+  }
   rd(addr) {
     addr &= 0xFFFFFF; const b = addr >> 16, a = addr & 0xFFFF;
     if (b === 0x7E || b === 0x7F) return this.wram[addr - 0x7E0000];
-    if (!this.sfx && b === 0x70 && a < 0x8000) return this.sram[a];
+    if (this.exhi && (b & 0x7F) >= 0x20 && (b & 0x7F) < 0x40 && a >= 0x6000 && a < 0x8000) return this.sram[((b & 3) << 13) | (a - 0x6000)];
+    if (!this.exhi && !this.sfx && b === 0x70 && a < 0x8000) return this.sram[a];
     if (this.sfx) {
       if (b >= 0xC0) return this.spc.mcu(addr);
       if (b === 0x50) return this.spc.read(0);
@@ -72,7 +77,8 @@ export class Snes {
   wr(addr, v) {
     addr &= 0xFFFFFF; v &= 0xFF; const b = addr >> 16, a = addr & 0xFFFF;
     if (b === 0x7E || b === 0x7F) { this.wram[addr - 0x7E0000] = v; return; }
-    if (!this.sfx && b === 0x70 && a < 0x8000) { this.sram[a] = v; return; }
+    if (this.exhi && (b & 0x7F) >= 0x20 && (b & 0x7F) < 0x40 && a >= 0x6000 && a < 0x8000) { this.sram[((b & 3) << 13) | (a - 0x6000)] = v; return; }
+    if (!this.exhi && !this.sfx && b === 0x70 && a < 0x8000) { this.sram[a] = v; return; }
     if (this.sfx) {
       if (b === 0x70 || b === 0x71) { if (!this.sfx.ran) this.sfx.ram[addr - 0x700000] = v; return; }
       if ((b & 0x7F) < 0x40) {

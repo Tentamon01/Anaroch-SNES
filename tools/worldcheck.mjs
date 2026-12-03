@@ -1,7 +1,7 @@
 // Compares every tile the test emulator shows with the cartridge's record of the place the hero is in.
 export function world(s, sy, rom) {
   const w = (a) => s.wram[a] | (s.wram[a + 1] << 8);
-  const rd = (addr) => rom[(((addr >> 16) & 0x7F) * 0x8000) + (addr & 0x7FFF)];
+  const rd = (addr) => s.romAt(addr >> 16, addr & 0xFFFF);
   const cell = (c, r) => {
     if (c >= w(sy.mapW) || r >= w(sy.mapH)) return 0;
     const p = 0x1C000 + r * 3, a = w(p) | (s.wram[p + 2] << 16);
@@ -22,7 +22,7 @@ export function world(s, sy, rom) {
         const word = cell(c, r), id = word & 0x1FFF, want = id ? (word >> 13) + 2 : -1;
         let ok = id === 0 || pal === want;
         if (ok) {
-          const at = ((tileBank + (id >> 10)) << 16) + 0x8000 + (id & 1023) * 32;
+          const at = ((tileBank + (id >> 10)) << 16) + (id & 1023) * 32;
           for (let i = 0; i < 32; i++) if (s.vram[slot * 32 + i] !== (id ? rd(at + i) : 0)) { ok = false; break; }
         }
         out.checked++;

@@ -53,6 +53,8 @@ Reset:
  dex
  dex
  bpl @bars
+ lda #$FFFF                 ; (a button still held from the splash is not a new press)
+ sta padold
  jsr NewGame
  jsl $800000+X_AnySave
  bcc @nosave

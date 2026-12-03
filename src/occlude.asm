@@ -230,7 +230,6 @@ AddBlock:
  and #$00FF
  xba
  lsr
- ora #$8000
  sta.w oq,y
  lda.w ob_tile,x
  asl4
